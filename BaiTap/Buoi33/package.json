@@ -1,0 +1,33 @@
+{
+    "name": "buoi33",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "dev": "tsx watch src/index.ts",
+        "build": "tsc",
+        "start": "node dist/index.js",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "commonjs",
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/express": "^5.0.6",
+        "@types/node": "^26.6.11",
+        "eslint": "^10.16.0",
+        "globals": "^17.14.0",
+        "tsx": "^4.23.15",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.74.0"
+    },
+    "allowScripts": {
+        "esbuild@0.28.2": true
+    },
+    "dependencies": {
+        "express": "^5.3.0"
+    }
+}
