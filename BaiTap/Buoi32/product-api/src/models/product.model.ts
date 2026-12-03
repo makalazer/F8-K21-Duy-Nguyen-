@@ -1,6 +1,8 @@
+import { create } from "node:domain";
 import { CreateProductInput, Product } from "../../types/index.js";
+import ApiError from "../utils/ApiError.js";
 
-export const products: Product[] = [
+export let products: Product[] = [
     {
         id: 1,
         name: "iPhone 15",
@@ -191,12 +193,31 @@ export const productModel = {
     },
 
     async create(product: CreateProductInput) {
+        const createdAt = new Date().toISOString();
         const newProduct = {
             ...product,
             id: nextId(),
-            createdAt: String(Date.now()),
+            createdAt: createdAt,
         };
         products.push(newProduct);
         return newProduct;
+    },
+
+    async update(data: any, id: number) {
+        const product =
+            products[products.findIndex((product) => product.id === id)];
+        console.log(product);
+        if (!product) {
+            console.log("error");
+            throw new ApiError(404, "User id not found");
+        }
+        const updatedProduct = { ...product, ...data };
+        products[products.findIndex((product) => product.id === id)] =
+            updatedProduct;
+        return updatedProduct;
+    },
+
+    async delete(id: number) {
+        products = products.filter((product) => product.id !== id);
     },
 };
