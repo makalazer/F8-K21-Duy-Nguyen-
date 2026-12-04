@@ -1,21 +1,35 @@
-// import { ErrorRequestHandler } from "express";
-
-import ApiError from "../utils/ApiError.js";
 import type { NextFunction, Request, Response } from "express";
-
-// const errorHandler :ErrorRequestHandler = ()
+import ApiError from "../utils/ApiError.js";
 
 export const errorHandler = (
-    err: ApiError,
+    err: unknown,
     req: Request,
     res: Response,
-    next: NextFunction,
+    _next: NextFunction,
 ) => {
-    let status = 500;
-   
-    return res.status(err.status || status).json({
-        message: err.message ?? "Server Error",
+    if (
+        typeof err === "object" &&
+        err !== null &&
+        "type" in err &&
+        err.type === "entity.parse.failed"
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Body không phải JSON hợp lệ",
+        });
+    }
+
+    if (err instanceof ApiError) {
+        return res.status(err.status).json({
+            success: false,
+            message: err.message,
+            ...(err.errors ? { errors: err.errors } : {}),
+        });
+    }
+
+    console.error(err);
+    return res.status(500).json({
         success: false,
-        ...(err.errors ? { errors: err.errors } : {}),
+        message: "Lỗi máy chủ",
     });
 };

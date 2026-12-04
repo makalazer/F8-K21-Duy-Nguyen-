@@ -2,42 +2,43 @@ import { Request, Response, NextFunction } from "express";
 
 import { ZodError, ZodType } from "zod";
 
-export const validate = (schema: ZodType) => {
+type Source = "body" | "params" | "query";
+export const validate = (schema: ZodType, source: Source = "body") => {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const data = await schema.parseAsync(req.body);
-            req.body = data;
+            const data = await schema.parseAsync(req[source]);
+            if (source === "body") {
+                req.body = data;
+            } else {
+                Object.defineProperty(req, source, {
+                    value: data,
+                    writable: true,
+                    configurable: true,
+                });
+            }
             next();
         } catch (error) {
+            console.log(error);
             if (error instanceof ZodError) {
-                const errors = error.issues.reduce(
-                    (acc, cur) => {
-                        const { path } = cur;
-                        const fieldName = path[0] as string;
-                        const indexValue = path[1] as string;
-                        let message = cur.message;
-                        if (path?.[1]) {
-                            message = message.replaceAll("{index}", indexValue);
-                        }
-
-                        if (!acc[fieldName]) {
-                            acc[fieldName] = [message];
-                        } else {
-                            acc[fieldName]?.push(message);
-                        }
-
-                        return acc;
-                    },
-                    {} as Record<string, string[]>,
-                );
+                console.log(error.issues);
+                const errors = error.issues.map((err) => {
+                    return {
+                        location: source,
+                        field: err.path[0],
+                        message: err.message,
+                    };
+                });
 
                 console.log(errors);
 
                 return res.status(400).json({
-                    message: "Validate failed",
+                    success: false,
+                    message: "Dữ liệu không hợp lệ",
                     errors,
                 });
             }
+
+            return next(error);
         }
     };
 };

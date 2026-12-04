@@ -1,6 +1,7 @@
 import { create } from "node:domain";
-import { CreateProductInput, Product } from "../../types/index.js";
+import { CreateProductInput, Product } from "../types/index.js";
 import ApiError from "../utils/ApiError.js";
+import { productQuerySchema } from "../validations/product.validation.js";
 
 export let products: Product[] = [
     {
@@ -184,11 +185,46 @@ export let products: Product[] = [
 const nextId = () => products.length + 1; // 21
 
 export const productModel = {
-    async findAll() {
-        return products;
+    async findAll(query: unknown) {
+        const { page, limit, search, category, minPrice, maxPrice } =
+            productQuerySchema.parse(query);
+        let result = products; // thay bằng nguồn dữ liệu của bạn
+
+        if (search) {
+            const keyword = search.toLowerCase();
+            result = result.filter((p) =>
+                p.name.toLowerCase().includes(keyword),
+            );
+        }
+        if (category) {
+            result = result.filter(
+                (p) => p.category.toLowerCase() === category.toLowerCase(),
+            );
+        }
+        if (minPrice !== undefined)
+            result = result.filter((p) => p.price >= minPrice);
+        if (maxPrice !== undefined)
+            result = result.filter((p) => p.price <= maxPrice);
+
+        const total = result.length;
+        const start = (page - 1) * limit;
+
+        const data = {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit),
+            data: result.slice(start, start + limit),
+        };
+
+        return data;
     },
 
     async find(id: number) {
+        const result = products.find((product) => product.id === id);
+        if (!result) {
+            throw new ApiError(404, "Không tìm thấy sản phẩm");
+        }
         return products.find((product) => product.id === id);
     },
 

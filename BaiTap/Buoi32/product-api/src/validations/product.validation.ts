@@ -2,6 +2,41 @@ import z from "zod";
 
 export const CATEGORIES = ["electronics", "fashion", "food", "book"] as const;
 
+export const productQuerySchema = z
+    .object({
+        page: z.coerce
+            .number({ error: "page phải là số" })
+            .int("page phải là số nguyên")
+            .min(1, "page phải >= 1")
+            .default(1),
+
+        limit: z.coerce
+            .number({ error: "limit phải là số" })
+            .int("limit phải là số nguyên")
+            .min(1, "limit phải >= 1")
+            .max(100, "limit tối đa là 100")
+            .default(10),
+
+        search: z.string().trim().min(1).optional(),
+        category: z.string().trim().min(1).optional(),
+
+        minPrice: z.coerce
+            .number({ error: "minPrice phải là số" })
+            .min(0, "minPrice phải >= 0")
+            .optional(),
+        maxPrice: z.coerce
+            .number({ error: "maxPrice phải là số" })
+            .min(0, "maxPrice phải >= 0")
+            .optional(),
+    })
+    .refine(
+        (d) =>
+            d.minPrice === undefined ||
+            d.maxPrice === undefined ||
+            d.minPrice <= d.maxPrice,
+        { message: "minPrice không được lớn hơn maxPrice", path: ["minPrice"] },
+    );
+
 export const createProductSchema = z.strictObject({
     name: z
         .string({ error: "Tên sản phẩm phải là string" })
@@ -32,4 +67,9 @@ export const updateProductShema = createProductSchema
         error: "Cần gửi ít nhất 1 trường để cập nhật ",
     });
 
-
+export const productIdSchema = z.object({
+    id: z.coerce
+        .number({ error: "id phải là số nguyên dương" })
+        .int()
+        .positive(),
+});
